@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Stop Blaming the Model</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f4f5f9;
+    --surface: #ffffff;
+    --surface2: #eef0f7;
+    --border: #d4d8ee;
+    --accent: #5046e4;
+    --accent2: #00956f;
+    --accent3: #d94040;
+    --text: #1a1d2e;
+    --text-muted: #4e5272;
+    --model-color: #5046e4;
+    --harness-color: #00956f;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 15px;
+    padding: 40px 20px;
+  }
+
+  .page { max-width: 860px; margin: 0 auto; }
+
+  .header {
+    border-left: 4px solid var(--accent);
+    padding: 24px 28px;
+    background: var(--surface);
+    border-radius: 0 12px 12px 0;
+    margin-bottom: 40px;
+  }
+  .header .tag {
+    font-size: 11px; font-weight: 600; letter-spacing: 2px;
+    color: var(--accent2); text-transform: uppercase; margin-bottom: 10px;
+  }
+  .header h1 { font-size: 2rem; font-weight: 700; line-height: 1.2; color: #1a1d2e; margin-bottom: 12px; }
+  .header .subtitle { color: var(--text-muted); font-size: 14px; }
+
+  .section { margin-bottom: 44px; }
+  .section h2 {
+    font-size: 1.15rem; font-weight: 700; color: #1a1d2e;
+    margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+  }
+  .section h2 .num {
+    background: var(--accent); color: #fff; font-size: 11px;
+    font-weight: 700; padding: 3px 8px; border-radius: 20px; letter-spacing: 0.5px;
+  }
+  .section h2 .num.green { background: var(--accent2); color: #fff; }
+  .section h2 .num.red { background: var(--accent3); }
+
+  .section p { color: var(--text-muted); margin-bottom: 12px; }
+  .section p:last-child { margin-bottom: 0; }
+
+  .diagram-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 30px 20px; margin: 28px 0;
+  }
+  .diagram-title {
+    text-align: center; font-size: 12px; font-weight: 600;
+    color: var(--text-muted); letter-spacing: 1.5px;
+    text-transform: uppercase; margin-bottom: 24px;
+  }
+  svg text { font-family: 'Inter', sans-serif; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13.5px; }
+  th {
+    background: var(--surface2); color: #1a1d2e; font-weight: 600;
+    padding: 10px 14px; text-align: left; border-bottom: 2px solid var(--border);
+  }
+  th:first-child { border-radius: 8px 0 0 0; }
+  th:last-child { border-radius: 0 8px 0 0; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--text-muted); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  td:first-child { color: var(--text); font-weight: 500; }
+
+  .callout {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0;
+    padding: 16px 18px; margin: 18px 0; font-size: 14px; color: var(--text-muted);
+  }
+  .callout.green { border-left-color: var(--accent2); }
+  .callout.red { border-left-color: var(--accent3); }
+  .callout strong { color: var(--text); }
+
+  .cost-bars { margin: 16px 0; }
+  .cost-row { margin-bottom: 14px; }
+  .cost-label { font-size: 13px; color: var(--text-muted); margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .cost-label span { color: var(--text); font-weight: 600; }
+  .bar-bg { background: var(--surface2); border-radius: 20px; height: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 20px; }
+
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pill {
+    font-size: 12px; font-weight: 500; padding: 4px 12px;
+    border-radius: 20px; border: 1px solid var(--border);
+    color: var(--text-muted); background: var(--surface);
+  }
+  .pill.accent { border-color: var(--accent); color: var(--accent); }
+  .pill.green { border-color: var(--accent2); color: var(--accent2); }
+
+  .routing { display: flex; align-items: center; justify-content: center; gap: 0; margin: 20px 0; flex-wrap: wrap; }
+  .r-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 16px; font-size: 12px;
+    font-weight: 600; text-align: center; min-width: 90px;
+  }
+  .r-box.purple { border-color: var(--accent); color: var(--accent); }
+  .r-box.green { border-color: var(--accent2); color: var(--accent2); }
+  .r-box.red { border-color: var(--accent3); color: var(--accent3); }
+  .r-arrow { color: var(--text-muted); font-size: 18px; padding: 0 6px; }
+
+  /* CODE BLOCKS */
+  pre {
+    background: #1a1d2e; border-radius: 10px; padding: 18px 20px;
+    overflow-x: auto; margin: 16px 0; border: 1px solid #2e3250;
+    font-size: 12.5px; line-height: 1.7;
+  }
+  pre code {
+    font-family: 'JetBrains Mono', monospace;
+    background: none; padding: 0; color: #c9d1f0; font-size: inherit;
+  }
+  .tok-comment { color: #5c6690; }
+  .tok-key     { color: #a89fff; }
+  .tok-str     { color: #79e8b8; }
+  .tok-fn      { color: #61afef; }
+  .tok-kw      { color: #e06c75; }
+  .tok-num     { color: #e5c07b; }
+  .code-label {
+    font-size: 11px; font-weight: 600; color: var(--text-muted);
+    letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; margin-top: 16px;
+  }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
+
+  .footer {
+    text-align: center; font-size: 12px; color: var(--text-muted);
+    margin-top: 60px; padding-top: 20px; border-top: 1px solid var(--border);
+  }
+
+  .highlight { color: var(--accent2); font-weight: 600; }
+  code {
+    font-family: 'JetBrains Mono', monospace; background: var(--surface2);
+    padding: 2px 7px; border-radius: 4px; font-size: 12.5px; color: var(--accent2);
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="tag">Technical Deep Dive · AI Systems</div>
+    <h1>Stop Blaming the Model</h1>
+    <div class="subtitle">Why most AI system failures are a harness problem, and what you can actually do about it.</div>
+  </div>
+
+  <!-- 1. INTRODUCTION -->
+  <div class="section">
+    <h2><span class="num">01</span> Introduction</h2>
+    <p>Every time a new model ships, the same conversation kicks off. Which benchmark did it top? How does it compare? Should we migrate? The model becomes the whole story, and everything else gets treated as a footnote.</p>
+    <p>That framing is wrong. In most production AI systems, the model accounts for only a fraction of what makes or breaks the user experience. The rest is handled by the <span class="highlight">harness</span> — the infrastructure that wraps the model, feeds it context, manages prompts, routes requests, handles failures, enforces guardrails, and logs everything that happens.</p>
+    <p>A solid model inside a well-built harness will consistently outperform a frontier model wired up carelessly. This article covers what models and harnesses actually are, how inference works, where money goes, and why harness engineering deserves at least as much attention as model selection.</p>
+  </div>
+
+  <!-- 2. WHAT IS A MODEL -->
+  <div class="section">
+    <h2><span class="num">02</span> What is a Model?</h2>
+    <p>A model is a large neural network — almost always a transformer — trained on massive amounts of text to predict and generate language. Its behaviour comes down to three things: the architecture (layers, attention heads, parameter count), the training data (what it knows), and the fine-tuning applied afterward (how it behaves).</p>
+    <p>The key thing to understand is that a model is stateless. Send it a prompt, get a completion. It has no memory of previous calls, no awareness of your application, and no stake in whether your system works well. It responds to whatever tokens arrive and nothing more.</p>
+    <div class="pills">
+      <span class="pill">Weights & Parameters</span>
+      <span class="pill">Architecture (Transformer)</span>
+      <span class="pill">Pre-training + RLHF</span>
+      <span class="pill">Context Window</span>
+      <span class="pill">Stateless Inference</span>
+    </div>
+  </div>
+
+  <!-- 3. WHAT IS A HARNESS -->
+  <div class="section">
+    <h2><span class="num">03</span> What is a Harness?</h2>
+    <p>A harness is the software layer between your application and the model API. It handles everything the model cannot do on its own: assembling prompts, injecting retrieved context, managing conversation history, validating outputs, retrying failed calls, routing between models, and reporting on what happened.</p>
+    <p>Think of the model as an engine. The harness is everything else — the steering, fuel system, dashboard. You can drop in a more powerful engine, but if the vehicle around it is poorly built, you are still not going anywhere fast.</p>
+    <div class="callout green">
+      <strong>Key insight:</strong> Most of what users experience as "AI quality" — relevance, consistency, speed, safety — is shaped at the harness layer, not inside the model weights.
+    </div>
+    <div class="pills">
+      <span class="pill green">Prompt Assembly</span>
+      <span class="pill green">Memory & Context</span>
+      <span class="pill green">Retrieval (RAG)</span>
+      <span class="pill green">Output Parsing</span>
+      <span class="pill green">Retry Logic</span>
+      <span class="pill green">Guardrails</span>
+      <span class="pill green">Observability</span>
+      <span class="pill green">Model Routing</span>
+    </div>
+  </div>
+
+  <!-- 4. ARCHITECTURE DIAGRAM -->
+  <div class="section">
+    <h2><span class="num">04</span> Architecture Diagram</h2>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Harness Architecture — Layers Around a Model</div>
+      <svg viewBox="0 0 780 420" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:780px;display:block;margin:0 auto;">
+        <rect x="10" y="10" width="760" height="400" rx="16" fill="#f0f1fa" stroke="#c4c8e8" stroke-width="1.5"/>
+        <text x="30" y="34" fill="#7a7faa" font-size="11" font-weight="600" letter-spacing="1">APPLICATION LAYER</text>
+        <rect x="30" y="44" width="720" height="356" rx="12" fill="#e8f5f0" stroke="#a8d8c8" stroke-width="1.5"/>
+        <text x="50" y="65" fill="#00956f" font-size="11" font-weight="600" letter-spacing="1">HARNESS — OUTER SHELL</text>
+        <rect x="50" y="72" width="680" height="36" rx="8" fill="#d4eee6" stroke="#a8d8c8" stroke-width="1"/>
+        <text x="390" y="95" fill="#007a5a" font-size="12" font-weight="600" text-anchor="middle">🛡 Guardrails · Input Sanitization · PII Redaction · Content Filtering</text>
+        <rect x="50" y="118" width="680" height="240" rx="10" fill="#eeeeff" stroke="#c0bff0" stroke-width="1.5"/>
+        <text x="70" y="138" fill="#5046e4" font-size="11" font-weight="600" letter-spacing="1">HARNESS — CORE</text>
+        <rect x="68" y="146" width="196" height="76" rx="8" fill="#ffffff" stroke="#5046e4" stroke-width="1"/>
+        <text x="166" y="168" fill="#5046e4" font-size="11" font-weight="700" text-anchor="middle">📝 Prompt Management</text>
+        <text x="166" y="185" fill="#7a7faa" font-size="10" text-anchor="middle">Templates · Versioning</text>
+        <text x="166" y="200" fill="#7a7faa" font-size="10" text-anchor="middle">Injection Safety</text>
+        <rect x="292" y="146" width="196" height="76" rx="8" fill="#ffffff" stroke="#5046e4" stroke-width="1"/>
+        <text x="390" y="168" fill="#5046e4" font-size="11" font-weight="700" text-anchor="middle">🔍 RAG Pipeline</text>
+        <text x="390" y="185" fill="#7a7faa" font-size="10" text-anchor="middle">Chunking · Embedding</text>
+        <text x="390" y="200" fill="#7a7faa" font-size="10" text-anchor="middle">Vector Search · Reranking</text>
+        <rect x="516" y="146" width="196" height="76" rx="8" fill="#ffffff" stroke="#5046e4" stroke-width="1"/>
+        <text x="614" y="168" fill="#5046e4" font-size="11" font-weight="700" text-anchor="middle">🧠 Memory &amp; Context</text>
+        <text x="614" y="185" fill="#7a7faa" font-size="10" text-anchor="middle">History · Summarization</text>
+        <text x="614" y="200" fill="#7a7faa" font-size="10" text-anchor="middle">Window Management</text>
+        <line x1="166" y1="222" x2="166" y2="244" stroke="#5046e4" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <line x1="390" y1="222" x2="390" y2="244" stroke="#5046e4" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <line x1="614" y1="222" x2="614" y2="244" stroke="#5046e4" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <rect x="200" y="244" width="380" height="44" rx="8" fill="#5046e4" stroke="#3a32c0" stroke-width="1.5"/>
+        <text x="390" y="262" fill="#ffffff" font-size="11.5" font-weight="700" text-anchor="middle">⚡ Model Router + Fallback Logic</text>
+        <text x="390" y="278" fill="#d0cefc" font-size="10" text-anchor="middle">Cost Optimization · Retry · Latency Routing</text>
+        <line x1="390" y1="288" x2="390" y2="308" stroke="#5046e4" stroke-width="2" marker-end="url(#arr)"/>
+        <rect x="270" y="308" width="240" height="44" rx="10" fill="#1a1d2e" stroke="#5046e4" stroke-width="2"/>
+        <text x="390" y="326" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle">🤖 MODEL</text>
+        <text x="390" y="344" fill="#a0a4c8" font-size="10" text-anchor="middle">Claude / GPT / Gemini / OSS</text>
+        <rect x="50" y="368" width="680" height="36" rx="8" fill="#d4eee6" stroke="#a8d8c8" stroke-width="1"/>
+        <text x="390" y="391" fill="#007a5a" font-size="12" font-weight="600" text-anchor="middle">📊 Observability · Token Logging · Latency Tracing · Error Tracking</text>
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+            <path d="M0,0 L0,8 L8,4 z" fill="#5046e4"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 5. MODEL INFERENCE -->
+  <div class="section">
+    <h2><span class="num">05</span> Model Inference</h2>
+    <p>Inference is what happens when your harness sends a prompt to the model and waits for a response. The model encodes the input tokens, processes them through its transformer layers, and autoregressively generates output tokens one at a time. Two numbers matter most here: <strong>time-to-first-token (TTFT)</strong>, which is how long before anything starts streaming back, and <strong>tokens per second (TPS)</strong>, which is how fast the rest arrives.</p>
+    <p>Larger models like Opus-class have higher TTFT and lower TPS than smaller ones like Haiku-class. That gap is real and it affects user experience directly. Sending every request to the most capable model, even when a lighter one would do the job just as well, is one of the most common and avoidable performance mistakes teams make.</p>
+    <div class="callout">
+      <strong>Harness responsibility:</strong> Streaming management, timeout handling, chunked response parsing, and deciding when to use synchronous vs. async inference are all handled at the harness layer, not inside the model.
+    </div>
+  </div>
+
+  <!-- 6. COSTING -->
+  <div class="section">
+    <h2><span class="num">06</span> Costing Breakdown</h2>
+    <p>AI costs are measured in tokens — roughly 0.75 words per token, or about 4 characters. Providers charge separately for input and output tokens, with output tokens costing significantly more. But the model API bill is only one part of what it actually costs to run an AI system in production.</p>
+    <div class="cost-bars">
+      <div class="cost-row">
+        <div class="cost-label">Model API (input + output tokens) <span>~40–55%</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:50%;background:linear-gradient(90deg,#5046e4,#9b93ff)"></div></div>
+      </div>
+      <div class="cost-row">
+        <div class="cost-label">RAG / Embedding & Vector DB queries <span>~15–20%</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:18%;background:linear-gradient(90deg,#00956f,#00d4aa)"></div></div>
+      </div>
+      <div class="cost-row">
+        <div class="cost-label">Prompt bloat (over-stuffed context, no caching) <span>~10–20%</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:15%;background:linear-gradient(90deg,#d94040,#ff9f9f)"></div></div>
+      </div>
+      <div class="cost-row">
+        <div class="cost-label">Retries, failed calls, redundant requests <span>~5–15%</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:10%;background:linear-gradient(90deg,#ffaa00,#ffd080)"></div></div>
+      </div>
+      <div class="cost-row">
+        <div class="cost-label">Infrastructure (logging, monitoring, storage) <span>~5–10%</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:7%;background:linear-gradient(90deg,#3a7bd5,#6faaff)"></div></div>
+      </div>
+    </div>
+    <p>Notice that items 2 through 5 are entirely harness concerns. Teams that obsess over model pricing while ignoring prompt bloat and cache misses are optimising the wrong variable. Prompt caching alone — storing repeated system prompt tokens across calls — can cut costs by 40–70% on high-traffic systems.</p>
+  </div>
+
+  <!-- 7. KEY DIFFERENCES -->
+  <div class="section">
+    <h2><span class="num">07</span> Key Differences</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Dimension</th>
+          <th style="color:#5046e4">Model</th>
+          <th style="color:#00956f">Harness</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>What it is</td><td>Pre-trained neural network</td><td>Software infrastructure wrapping the model</td></tr>
+        <tr><td>State</td><td>Stateless — no memory between calls</td><td>Stateful — manages history, sessions, context</td></tr>
+        <tr><td>Customization</td><td>Via fine-tuning (expensive, slow)</td><td>Via code changes (fast, iterative)</td></tr>
+        <tr><td>Output quality</td><td>Bounded by training and capabilities</td><td>Shaped by prompts, retrieval, and post-processing</td></tr>
+        <tr><td>Cost control</td><td>Fixed pricing per token</td><td>Routing, caching, batching reduce total spend</td></tr>
+        <tr><td>Failure handling</td><td>Returns errors or bad completions</td><td>Retries, fallbacks, graceful degradation</td></tr>
+        <tr><td>Vendor lock-in</td><td>Tied to provider's API format</td><td>Abstraction layer enables model swapping</td></tr>
+        <tr><td>Time to change</td><td>Weeks to months (retraining)</td><td>Hours to days (code iteration)</td></tr>
+        <tr><td>Observability</td><td>Black box</td><td>Full logging, tracing, alerting</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 8. PROMPT MANAGEMENT -->
+  <div class="section">
+    <h2><span class="num">08</span> Prompt Management</h2>
+    <p>Prompts are the primary interface between the harness and the model, and they change often. A good prompt management setup treats them like code: versioned, tested, and deployed with the same care as any other application artifact.</p>
+    <p><strong>Templating</strong> separates static instructions from dynamic variables. The harness assembles the final prompt at runtime by injecting user context, retrieved chunks, and conversation history into predefined slots. <strong>Versioning</strong> means a single word change can be traced, rolled back, and A/B tested. Teams that hardcode prompts in application logic lose track of what is running in production very quickly.</p>
+    <p><strong>Prompt injection</strong> is a security risk most prevalent in user-facing systems, where malicious input is crafted to override system instructions. Input sanitization at the harness layer is the right place to catch this before it reaches the model.</p>
+    <div class="code-label">Example — Versioned prompt template with safe injection</div>
+<pre><code><span class="tok-comment"># prompts/v3_assistant.py  ← versioned, importable, testable</span>
+
+SYSTEM_TEMPLATE = <span class="tok-str">"""You are a support assistant for {company_name}.
+Always respond in {language}.
+Use only the context below to answer. If unsure, say so.
+
+Context:
+{retrieved_context}
+"""</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">assemble_prompt</span>(query: str, context: str, cfg: dict) -> list:
+    <span class="tok-comment"># sanitize_input strips prompt injection attempts</span>
+    safe_query = <span class="tok-fn">sanitize_input</span>(query)
+    system     = SYSTEM_TEMPLATE.<span class="tok-fn">format</span>(
+        company_name      = cfg[<span class="tok-str">"company"</span>],
+        language          = cfg[<span class="tok-str">"lang"</span>],
+        retrieved_context = context or <span class="tok-str">"No relevant context found."</span>
+    )
+    <span class="tok-kw">return</span> [
+        {<span class="tok-str">"role"</span>: <span class="tok-str">"system"</span>, <span class="tok-str">"content"</span>: system},
+        {<span class="tok-str">"role"</span>: <span class="tok-str">"user"</span>,   <span class="tok-str">"content"</span>: safe_query}
+    ]</code></pre>
+    <div class="callout">
+      <strong>Rule of thumb:</strong> If your prompts live in string literals scattered across your codebase, you do not have a prompt management system. You have a liability.
+    </div>
+  </div>
+
+  <!-- 9. RAG -->
+  <div class="section">
+    <h2><span class="num">09</span> RAG — Retrieval-Augmented Generation</h2>
+    <p>Models are trained on historical data with a fixed knowledge cutoff. Ask them about something outside that window and they will hallucinate — not because the model is bad, but because it genuinely does not know. RAG fixes this by having the harness retrieve relevant information at query time and inject it into the prompt as context.</p>
+    <p>The full pipeline is a harness responsibility. It covers chunking source documents into retrievable units, embedding those chunks into a vector space, storing them in a vector database (Pinecone, Weaviate, pgvector are common choices), and at query time: embedding the user's question, finding semantically similar chunks, reranking them, and injecting the top results into the prompt.</p>
+    <p>Poor retrieval design is the most common root cause of unexpectedly bad answers in enterprise AI systems. The model gets blamed, but the issue is almost always what the harness fed it. Better retrieval beats a better model almost every time.</p>
+    <div class="code-label">Example — Minimal RAG pipeline (hybrid retrieval)</div>
+<pre><code><span class="tok-kw">def</span> <span class="tok-fn">rag_pipeline</span>(query: str, cfg: dict) -> str:
+    <span class="tok-comment"># 1. Embed query for dense retrieval</span>
+    q_vec   = embedder.<span class="tok-fn">embed</span>(query)
+
+    <span class="tok-comment"># 2. Hybrid search: dense (semantic) + sparse (BM25 keyword)</span>
+    dense   = vector_db.<span class="tok-fn">search</span>(q_vec,  top_k=<span class="tok-num">10</span>)
+    sparse  = bm25_index.<span class="tok-fn">search</span>(query, top_k=<span class="tok-num">10</span>)
+
+    <span class="tok-comment"># 3. Rerank fused candidates, keep top 3</span>
+    chunks  = reranker.<span class="tok-fn">rerank</span>(query, dense + sparse)[:<span class="tok-num">3</span>]
+
+    <span class="tok-comment"># 4. Assemble prompt with retrieved context</span>
+    context  = <span class="tok-str">"\n---\n"</span>.<span class="tok-fn">join</span>(c.text <span class="tok-kw">for</span> c <span class="tok-kw">in</span> chunks)
+    messages = <span class="tok-fn">assemble_prompt</span>(query, context, cfg)
+
+    <span class="tok-comment"># 5. Call model — harness owns this handoff</span>
+    <span class="tok-kw">return</span> model_client.<span class="tok-fn">complete</span>(messages)</code></pre>
+    <div class="callout green">
+      <strong>Advanced pattern:</strong> Hybrid retrieval combines dense vector search with sparse keyword search (BM25). This significantly improves recall for technical and domain-specific content where exact terminology matters.
+    </div>
+  </div>
+
+  <!-- 10. OBSERVABILITY -->
+  <div class="section">
+    <h2><span class="num">10</span> Observability & Monitoring</h2>
+    <p>AI systems fail in ways that traditional monitoring will not catch. A response can be syntactically valid and semantically wrong at the same time. Your error rate dashboard shows zero issues. The user gets a confidently wrong answer. Standard uptime metrics are not enough here.</p>
+    <p>A well-instrumented harness captures token counts (input, output, cached) per request, latency at each pipeline stage (retrieval, prompt assembly, inference, parsing), model version and routing decisions, prompt snapshots for debugging, and output quality signals like structured output parse failures or guardrail triggers.</p>
+    <p>This data answers the questions production teams actually ask: Why did response quality drop last Tuesday? Which prompt version performs better on edge cases? Is cost per user creeping up? Without harness-level telemetry, these questions turn into archaeology projects.</p>
+    <div class="callout red">
+      <strong>Common mistake:</strong> Logging only errors. In AI systems, the most expensive failures are wrong-but-valid outputs that pass silently. Logging full request/response pairs (with PII stripped) is table stakes for any production system.
+    </div>
+  </div>
+
+  <!-- 11. HARNESS SELECTION -->
+  <div class="section">
+    <h2><span class="num">11</span> Harness Selection & Its Impact</h2>
+    <p>Choosing a harness framework — LangChain, LlamaIndex, Semantic Kernel, a cloud provider's AI platform, or a custom-built stack — is one of the highest-leverage architectural decisions you will make early in a project. The right choice speeds up development, reduces operational overhead, and keeps the system adaptable as the model landscape changes.</p>
+    <p>The wrong choice creates hidden costs: abstraction layers that obscure what is actually being sent to the model, opaque retry logic that quietly inflates token usage, and tight coupling to a single provider that makes swapping models painful. Many teams have spent more engineering hours fighting their harness framework than they ever saved by adopting it.</p>
+    <p>The criteria that matter most: provider abstraction (can you swap models with minimal code changes?), observability support (does it expose enough telemetry?), prompt management (does it support versioning and templating?), streaming support, maintenance health of the project, and escape hatches — can you drop down to raw API calls when you need to?</p>
+    <div class="callout">
+      <strong>Strategic note:</strong> Investing two extra weeks in harness architecture pays back in months of avoided refactoring. Treat it like choosing a database — the decision is hard to undo.
+    </div>
+  </div>
+
+  <!-- 12. HARNESS ENGINEERING -->
+  <div class="section">
+    <h2><span class="num">12</span> Harness Engineering</h2>
+    <p>Harness engineering is the work of building and maintaining the infrastructure layer of an AI system. Teams that treat it as an afterthought — wiring prompts directly to model APIs inside application controllers — almost always end up rebuilding it from scratch when they hit scale.</p>
+    <p>The core practices: design for <strong>modularity</strong> so each pipeline stage (retrieval, prompt assembly, inference, parsing) can be replaced independently. Implement <strong>graceful degradation</strong> so the system falls back to cached responses or a lighter model when the primary one is unavailable. Enforce <strong>schema validation</strong> on model outputs so downstream code does not break on malformed JSON. Build <strong>rate limit handling</strong> with exponential backoff to avoid thundering herd failures under load.</p>
+    <p>The best harness engineers treat the model as an unreliable external service — because it is one. They build defensively, run eval suites before deploying prompt changes, and instrument everything. The result is a system that is observable, recoverable, and improvable without touching the model at all.</p>
+    <div class="pills">
+      <span class="pill accent">Modularity</span>
+      <span class="pill accent">Schema Validation</span>
+      <span class="pill accent">Graceful Degradation</span>
+      <span class="pill accent">Rate Limit Handling</span>
+      <span class="pill accent">Prompt Eval Suites</span>
+      <span class="pill accent">Defensive Design</span>
+    </div>
+  </div>
+
+  <!-- 13. MULTI-MODEL ROUTING -->
+  <div class="section">
+    <h2><span class="num">13</span> Multi-Model Routing & Fallbacks</h2>
+    <p>As the model landscape matures, sophisticated harnesses do not commit to a single model. A request classifier at the harness layer determines whether a query needs deep reasoning (route to a frontier model), is a simple extraction task (route to something fast and cheap), or needs real-time information (route to a web-search-augmented model). The routing logic lives entirely in the harness.</p>
+    <div class="routing">
+      <div class="r-box purple">Incoming<br/>Request</div>
+      <div class="r-arrow">→</div>
+      <div class="r-box" style="border-color:#ffaa00;color:#b07800;">Intent<br/>Classifier</div>
+      <div class="r-arrow">→</div>
+      <div class="r-box green">Haiku<br/>(fast/cheap)</div>
+      <div class="r-arrow" style="font-size:11px;color:#aaa;padding:0 4px;">/</div>
+      <div class="r-box purple">Sonnet<br/>(balanced)</div>
+      <div class="r-arrow" style="font-size:11px;color:#aaa;padding:0 4px;">/</div>
+      <div class="r-box red">Opus<br/>(complex)</div>
+    </div>
+    <div class="code-label">Example — Intent-based router with fallback chain</div>
+<pre><code><span class="tok-comment"># Routing table — swap models here without touching business logic</span>
+ROUTING_RULES: dict[str, str] = {
+    <span class="tok-str">"simple_extraction"</span>: <span class="tok-str">"claude-haiku-4-5-20251001"</span>,    <span class="tok-comment"># fast, cheap</span>
+    <span class="tok-str">"qa_with_context"</span>:   <span class="tok-str">"claude-sonnet-4-6"</span>,          <span class="tok-comment"># balanced</span>
+    <span class="tok-str">"complex_reasoning"</span>: <span class="tok-str">"claude-opus-4-6"</span>,            <span class="tok-comment"># deep tasks</span>
+}
+
+<span class="tok-kw">def</span> <span class="tok-fn">route_and_call</span>(query: str) -> str:
+    intent = classifier.<span class="tok-fn">predict</span>(query)           <span class="tok-comment"># fast local classifier</span>
+    model  = ROUTING_RULES.<span class="tok-fn">get</span>(intent, <span class="tok-str">"claude-sonnet-4-6"</span>)
+
+    <span class="tok-kw">try</span>:
+        <span class="tok-kw">return</span> <span class="tok-fn">call_model</span>(model, query)
+    <span class="tok-kw">except</span> (RateLimitError, TimeoutError):
+        <span class="tok-comment"># Fallback: degrade to a lighter model, never fail silently</span>
+        logger.<span class="tok-fn">warning</span>(<span class="tok-str">f"Falling back from {model} to haiku"</span>)
+        <span class="tok-kw">return</span> <span class="tok-fn">call_model</span>(<span class="tok-str">"claude-haiku-4-5-20251001"</span>, query)</code></pre>
+    <p>Fallback chains add real resilience. If the primary model errors, times out, or breaches a latency threshold, the harness retries with a secondary model automatically. This prevents a single model outage from taking down the whole system — something that matters a lot in customer-facing products. Routing traffic intelligently across model tiers can also cut inference costs by 30–60% compared to sending everything to a frontier model.</p>
+  </div>
+
+  <!-- 14. CONCLUSION -->
+  <div class="section">
+    <h2><span class="num">14</span> Conclusion</h2>
+    <p>The AI industry has a model fixation. Every major release triggers benchmark comparisons, migration debates, and capability discussions. Those conversations matter, but they are secondary to a more practical question: how well is your harness built?</p>
+    <p>The harness determines what context the model sees, how its outputs are parsed and validated, what happens when it fails, how much each request costs, and whether your team can actually debug problems the next morning. A model upgrade takes an afternoon. Rearchitecting a poorly designed harness takes months.</p>
+    <p>The teams doing well in production AI share a recognisable pattern. They treat the harness as a core engineering asset. They invest in observability from day one. They manage prompts like code. They build abstraction layers that give them the freedom to swap models without rewriting their application. They pick models carefully — but they engineer harnesses obsessively.</p>
+    <div class="callout green">
+      <strong>Key takeaway:</strong> Choose your model thoughtfully. Engineer your harness like your system depends on it — because it does.
+    </div>
+  </div>
+
+  <div class="footer">
+    Stop Blaming the Model · Technical Deep Dive · April 2026
+  </div>
+
+</div>
+</body>
+</html>
